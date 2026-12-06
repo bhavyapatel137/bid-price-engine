@@ -248,3 +248,12 @@ def test_tenderease_csv(tmp_path):
     r = st.all()[0]
     assert r.l1.name == "A" and r.l1.mse is True and r.l2.price == 1100 and r.unit_l1 == 100
     assert any(b.name == "C" and b.status == "Disqualified" for b in r.bidders)
+
+
+def test_multi_item_and_market_left():
+    from bidprice.normalize import is_multi_item
+    from bidprice.money_left import market_left
+    assert is_multi_item("A4 Printer (MFP),Entry and Mid Level Desktop Computer,Laptop - Notebook")
+    assert not is_multi_item("Entry and Mid Level Laptop - Notebook")
+    m = market_left([res("A", [100, 110]), res("B", [100, 130]), res("C", [100])])
+    assert m["results"] == 2 and m["total_left_by_winners"] == 40 and m["single_bidder"] == 1

@@ -126,3 +126,25 @@ def summarise(outcomes: list[Outcome]) -> dict:
 def money_left(results: list[BidResult], vendor: str) -> dict:
     outs = [outcome_for(r, vendor) for r in results]
     return {"vendor": vendor, "summary": summarise(outs), "outcomes": [o.to_dict() for o in outs if o.status != "not_found"]}
+
+
+def market_left(results: list[BidResult]) -> dict:
+    """Market view, no vendor needed: on every result with an L2, how much the winner
+    left between their price and L2. This is the size of the prize for better pricing."""
+    rows = [r for r in results if r.n_priced >= 2 and not r.reverse_auction]
+    if not rows:
+        return {"results": 0}
+    gaps = sorted((r.l2.price - r.l1.price) / r.l1.price * 100 for r in rows)
+    q = lambda p: gaps[min(len(gaps) - 1, int(p * len(gaps)))]
+    return {
+        "results": len(rows),
+        "total_left_by_winners": _r(sum(r.l2.price - r.l1.price for r in rows)),
+        "headroom_pct": {"p25": _r(q(0.25)), "median": _r(median(gaps)), "p75": _r(q(0.75))},
+        "winners_within_1pct": sum(g < 1 for g in gaps),
+        "winners_over_10pct": sum(g > 10 for g in gaps),
+        "l2_within_mse_band": sum(g <= MSE_BAND * 100 for g in gaps),
+        "single_bidder": sum(r.n_priced == 1 for r in results),
+        "biggest": [{"ref": r.ref, "title": (r.title or "")[:80], "l1": r.l1.price, "l2": r.l2.price,
+                     "left": _r(r.l2.price - r.l1.price), "left_pct": _r((r.l2.price - r.l1.price) / r.l1.price * 100)}
+                    for r in sorted(rows, key=lambda r: -(r.l2.price - r.l1.price))[:5]],
+    }

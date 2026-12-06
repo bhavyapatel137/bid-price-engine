@@ -38,6 +38,15 @@ def jaccard(a: set, b: set) -> float:
     return len(a & b) / len(a | b) if a and b else 0.0
 
 
+def is_multi_item(title: str | None) -> bool:
+    """A bid for several different products in one total ("Desktop, Laptop, Printer (V2)").
+    Its total / quantity is not a unit price of anything. Seen in ~half of real GeM results."""
+    if not title:
+        return False
+    parts = [p.strip() for p in re.split(r",(?![^()]*\))", title.split(";")[0]) if p.strip()]
+    return len({category_key(p) for p in parts}) >= 2
+
+
 def quality_flags(r: BidResult) -> list[str]:
     flags = []
     if r.reverse_auction:
@@ -50,6 +59,8 @@ def quality_flags(r: BidResult) -> list[str]:
         flags.append("no_prices")
     elif r.n_priced == 1:
         flags.append("single_bidder")
+    if is_multi_item(r.title):
+        flags.append("multi_item")
     if r.l1 and r.l1.name is None:
         flags.append("masked_l1")
     return flags
@@ -57,7 +68,7 @@ def quality_flags(r: BidResult) -> list[str]:
 
 def usable_for_pricing(r: BidResult) -> bool:
     """Single-bidder results stay usable (they are real L1s); the rest are not."""
-    bad = {"reverse_auction", "schedule_wise", "no_quantity", "no_prices"}
+    bad = {"reverse_auction", "schedule_wise", "no_quantity", "no_prices", "multi_item"}
     return not (set(quality_flags(r)) & bad)
 
 
