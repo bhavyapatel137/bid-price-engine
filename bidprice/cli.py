@@ -1,6 +1,7 @@
 """Command line:
 
   bidprice harvest "laptop" --days 90             # step 2: read GeM results into the store
+  bidprice import saved_pages/                   # step 2 (manual): result pages saved from a browser
   bidprice stats
   bidprice left --vendor "Om Infotech"            # step 1: money left on the table
   bidprice curve --title "Laptop - Notebook" --qty 20 --cost 58000 [--mse] [--bidders 5]   # step 3
@@ -33,6 +34,7 @@ def main(argv=None):
 
     h = sub.add_parser("harvest"); h.add_argument("query"); h.add_argument("--days", type=int, default=90)
     h.add_argument("--max", type=int, default=200); h.add_argument("--gap", type=float, default=2.0)
+    im = sub.add_parser("import", help="read GeM result pages you saved from your browser"); im.add_argument("folder")
     sub.add_parser("stats")
     l = sub.add_parser("left"); l.add_argument("--vendor", required=True)
     c = sub.add_parser("curve"); c.add_argument("--title", required=True); c.add_argument("--qty", type=float, required=True)
@@ -60,7 +62,14 @@ def main(argv=None):
     st = Store(a.db)
     if a.cmd == "harvest":
         from .harvester import GemHttp, harvest
-        _print(harvest(st, a.query, days=a.days, max_results=a.max, http=GemHttp(gap_s=a.gap)))
+        try:
+            _print(harvest(st, a.query, days=a.days, max_results=a.max, http=GemHttp(gap_s=a.gap)))
+        except OSError as e:
+            sys.exit(f"GeM closed the connection ({type(e).__name__}). GeM refuses automated reads from this network. "
+                     f"Use 'bidprice import <folder>' with result pages saved from your browser instead.")
+    elif a.cmd == "import":
+        from .importer import import_folder
+        _print(import_folder(st, a.folder))
     elif a.cmd == "stats":
         _print(st.stats())
     elif a.cmd == "left":

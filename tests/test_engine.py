@@ -216,3 +216,14 @@ def test_api(tmp_path, monkeypatch):
     j = c.post("/price-curve", json={"title": "LED Light", "quantity": 100, "unit_cost": 400, "include_curve": False}).json()
     assert j["ok"] and "curve" not in j and len(j["suggestions"]) >= 1
     assert c.post("/price-curve", json={"title": "Submarine", "quantity": 1, "unit_cost": 1}).status_code == 422
+
+
+def test_import_saved_pages(tmp_path):
+    from bidprice.importer import import_folder
+    (tmp_path / "r.html").write_text((FIX / "gem_result.html").read_text(), encoding="utf-8")
+    (tmp_path / "bids.csv").write_text("ref,title,quantity\nGEM/2026/B/6543210,Office Chair,10\n", encoding="utf-8")
+    (tmp_path / "junk.html").write_text("<html>not a result</html>", encoding="utf-8")
+    st = Store(tmp_path / "i.db")
+    out = import_folder(st, tmp_path)
+    assert out["saved"] == 1 and out["skipped"] == 1
+    assert st.all()[0].unit_l1 == 98_000
