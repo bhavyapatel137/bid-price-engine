@@ -35,6 +35,7 @@ def main(argv=None):
     h = sub.add_parser("harvest"); h.add_argument("query"); h.add_argument("--days", type=int, default=90)
     h.add_argument("--max", type=int, default=200); h.add_argument("--gap", type=float, default=2.0)
     im = sub.add_parser("import", help="read GeM result pages you saved from your browser"); im.add_argument("folder")
+    te = sub.add_parser("import-tenderease", help="load a CSV export of TenderEase's tender_results"); te.add_argument("csv")
     sub.add_parser("stats")
     l = sub.add_parser("left"); l.add_argument("--vendor", required=True)
     c = sub.add_parser("curve"); c.add_argument("--title", required=True); c.add_argument("--qty", type=float, required=True)
@@ -70,6 +71,9 @@ def main(argv=None):
     elif a.cmd == "import":
         from .importer import import_folder
         _print(import_folder(st, a.folder))
+    elif a.cmd == "import-tenderease":
+        from .tenderease_import import import_csv
+        _print(import_csv(st, a.csv))
     elif a.cmd == "stats":
         _print(st.stats())
     elif a.cmd == "left":

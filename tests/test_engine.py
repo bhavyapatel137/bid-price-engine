@@ -227,3 +227,24 @@ def test_import_saved_pages(tmp_path):
     out = import_folder(st, tmp_path)
     assert out["saved"] == 1 and out["skipped"] == 1
     assert st.all()[0].unit_l1 == 98_000
+
+
+def test_tenderease_csv(tmp_path):
+    import csv, json
+    from bidprice.tenderease_import import import_csv
+    f = tmp_path / "tr.csv"
+    with f.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=["source", "ref", "title", "stage", "sellers", "ranking", "quantity", "end_at", "organisation"])
+        w.writeheader()
+        w.writerow({"source": "gem", "ref": "GEM/2026/B/1", "title": "Office Chair", "stage": "financial", "quantity": "10",
+                    "end_at": "2026-10-14T09:30:00+00:00", "organisation": "IIT",
+                    "sellers": json.dumps([{"name": "A", "status": "Qualified", "mse_mii": "MSE"}, {"name": "C", "status": "Disqualified", "mse_mii": None}]),
+                    "ranking": json.dumps([{"rank": "L1", "name": "A", "price": 1000, "note": None}, {"rank": "L2", "name": "B", "price": 1100, "note": None}])})
+        w.writerow({"source": "gem", "ref": "GEM/2026/B/2", "title": "X", "stage": "technical", "sellers": "[]", "ranking": "[]"})
+        w.writerow({"source": "worldbank", "ref": "WB1", "title": "Y", "stage": "financial", "sellers": "[]", "ranking": "[]"})
+    st = Store(tmp_path / "te.db")
+    out = import_csv(st, f)
+    assert out == {"rows": 3, "saved": 1, "no_prices": 1, "other_source": 1, "no_quantity": 0}
+    r = st.all()[0]
+    assert r.l1.name == "A" and r.l1.mse is True and r.l2.price == 1100 and r.unit_l1 == 100
+    assert any(b.name == "C" and b.status == "Disqualified" for b in r.bidders)
