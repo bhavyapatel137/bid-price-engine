@@ -37,6 +37,7 @@ def main(argv=None):
     im = sub.add_parser("import", help="read GeM result pages you saved from your browser"); im.add_argument("folder")
     te = sub.add_parser("import-tenderease", help="load a CSV export of TenderEase's tender_results"); te.add_argument("csv")
     sub.add_parser("market", help="how much winners leave between L1 and L2, across all results")
+    sub.add_parser("quality", help="is the dataset good enough to price from / train on?")
     sub.add_parser("stats")
     l = sub.add_parser("left"); l.add_argument("--vendor", required=True)
     c = sub.add_parser("curve"); c.add_argument("--title", required=True); c.add_argument("--qty", type=float, required=True)
@@ -78,6 +79,9 @@ def main(argv=None):
     elif a.cmd == "market":
         from .money_left import market_left
         _print(market_left(st.all()))
+    elif a.cmd == "quality":
+        from .report import quality_report
+        _print(quality_report(st.all()))
     elif a.cmd == "stats":
         _print(st.stats())
     elif a.cmd == "left":
